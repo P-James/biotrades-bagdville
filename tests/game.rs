@@ -72,6 +72,44 @@ async fn a_pick_is_measured_from_the_dec_31_close(app: Application) -> laravel::
 }
 
 #[laravel::test]
+async fn a_pick_before_the_dec_31_close_gets_that_close_overnight(app: Application) -> laravel::Result<()> {
+    app.travel_to("2026-12-31T15:00:00Z".parse::<Timestamp>()?);
+    let _http = market(
+        Market::new()
+            .close("VKTX", date(2026, 12, 30), 18.0)
+            .close("VKTX", date(2026, 12, 31), 20.0)
+            .split_adjusted_close("VKTX", 20.0)
+            .minute_high("VKTX", date(2026, 12, 31), 20.5),
+    );
+
+    app.post("/picks")
+        .acting_as(&player().await?)
+        .json(new_pick("VKTX").await?)
+        .await
+        .assert_redirect_to("/");
+    let mut stock = Stock::first_where(Stock::ticker.eq("VKTX"))
+        .await?
+        .expect("the stock was added");
+    assert_eq!(
+        stock.start_price, 18.0,
+        "the Dec 30 close stands in until the market closes"
+    );
+
+    app.travel_to("2027-01-01T01:30:00Z".parse::<Timestamp>()?);
+    aura::record_day(date(2026, 12, 31)).await?;
+
+    stock.refresh().await?;
+    assert_eq!(stock.start_price, 20.0);
+    assert!(
+        !stock.reverse_split,
+        "an 11% jump to the real close is not a reverse split"
+    );
+    assert!(stock.latest_gain.abs() < 1e-9);
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn only_healthcare_stocks_may_be_picked(app: Application) -> laravel::Result<()> {
     app.travel_to(ENTRY_WEEK.parse::<Timestamp>()?);
     let _http = market(Market::new().close("AAPL", date(2026, 12, 31), 250.0));
@@ -497,6 +535,7 @@ async fn picks_stay_sealed_until_the_jan_4_close(app: Application) -> laravel::R
 
 #[laravel::test]
 async fn a_reverse_split_is_not_a_double(app: Application) -> laravel::Result<()> {
+    app.travel_to("2027-03-03T01:30:00Z".parse::<Timestamp>()?);
     let _http = market(
         Market::new()
             .split_adjusted_close("OCGN", 10.0)

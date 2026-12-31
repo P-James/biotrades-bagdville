@@ -27,7 +27,7 @@ pub async fn store(
     Valid(input): Valid<NewPick>,
 ) -> laravel::Result<Redirect> {
     if !game.is_entry_open() {
-        invalid!(ticker => "The chamber doors are closed. Picks could be made from Jan 1 to Jan 9.");
+        invalid!(ticker => "The chamber doors are closed. Picks could be made until Jan 9.");
     }
 
     let attempts = format!("picks:{}", user.id);

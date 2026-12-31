@@ -52,7 +52,14 @@ pub async fn find_or_add(ticker: &str) -> laravel::Result<Result<Stock, Rejectio
         return Ok(Err(Rejection::NotListed));
     }
 
-    let closes = match alpaca::closes(&[ticker.to_owned()], game.start_date(), false).await {
+    // Picks open before the start date closes, so until then a stock starts from the day before's close
+    // and the nightly update swaps in the real one.
+    let price_day = if laravel::now().timestamp() < game.start_price_settles_at()? {
+        game.start_date().yesterday()?
+    } else {
+        game.start_date()
+    };
+    let closes = match alpaca::closes(&[ticker.to_owned()], price_day, false).await {
         Ok(closes) => closes,
         Err(error) => {
             tracing::error!(%error, ticker, "Couldn't fetch a start price");

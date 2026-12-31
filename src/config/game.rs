@@ -8,7 +8,7 @@ pub struct Game {
     #[env("GAME_START_DATE", default = "2026-12-31")]
     pub start_date: String,
 
-    #[env("GAME_ENTRY_OPENS", default = "2027-01-01T05:00:00Z")]
+    #[env("GAME_ENTRY_OPENS", default = "2026-12-31T05:00:00Z")]
     pub entry_opens: String,
 
     /// Everyone's picks stay sealed until the market closes on Jan 4, the first trading day, so nobody can
@@ -39,6 +39,15 @@ impl Game {
         self.start_date
             .parse()
             .expect("GAME_START_DATE must be a date like 2026-12-31")
+    }
+
+    /// When the start date's closing price is final, after after-hours trading and Alpaca's 15-minute delay.
+    pub fn start_price_settles_at(&self) -> laravel::Result<Timestamp> {
+        Ok(self
+            .start_date()
+            .at(20, 15, 0, 0)
+            .in_tz("America/New_York")?
+            .timestamp())
     }
 
     pub fn entry_opens(&self) -> Timestamp {

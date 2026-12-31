@@ -25,7 +25,7 @@ pub fn configure() -> ApplicationBuilder {
             ("SMS_SENDER", "log"),
             ("WORKFLOW_STORE", "memory"),
             ("GAME_START_DATE", "2026-12-31"),
-            ("GAME_ENTRY_OPENS", "2027-01-01T05:00:00Z"),
+            ("GAME_ENTRY_OPENS", "2026-12-31T05:00:00Z"),
             ("GAME_ENTRY_CLOSES", "2027-01-10T05:00:00Z"),
             ("GAME_REVEAL_AT", "2027-01-04T21:00:00Z"),
             ("GAME_EXTRA_TICKERS", ""),

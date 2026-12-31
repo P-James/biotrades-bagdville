@@ -69,6 +69,13 @@ pub async fn record_day(date: Date) -> laravel::Result<usize> {
             continue;
         };
         let start_price = starts.get(&stock.ticker).copied().unwrap_or(stock.start_price);
+        if stock.priced_on.is_none() && stock.created_at < game.start_price_settles_at()? {
+            update!(stock {
+                start_price: start_price,
+                latest_price: start_price,
+            })
+            .await?;
+        }
         let bars = sessions.remove(&stock.ticker).unwrap_or_default();
         let to_beat = start_price * (1.0 + previous_peak_gain(&stock, date).await?.max(tiers.first_glory()));
         let high = credited_high(&stock.ticker, &bars, to_beat, game.credited_dollars)
