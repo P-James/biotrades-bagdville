@@ -24,6 +24,7 @@ export default function Chamber({ picks, leaderboard, me, picksLeft, entry, conf
     const [tab, setTab] = useState<Tab>(me && entry.open && picksLeft ? 'summon' : 'leaderboard');
     const [sheetOpen, setSheetOpen] = useState(false);
     const [loading, setLoading] = useState(true);
+    const [rulesOpen, setRulesOpen] = useState(false);
     const { toast } = usePage().flash as { toast?: unknown };
 
     useEffect(() => {
@@ -100,6 +101,17 @@ export default function Chamber({ picks, leaderboard, me, picksLeft, entry, conf
                         )}
                     </div>
                     <div className="pointer-events-auto flex items-center gap-2 md:mr-[372px]">
+                        <button
+                            type="button"
+                            className="chip max-md:px-2"
+                            aria-label="Rules"
+                            onClick={() => setRulesOpen(true)}
+                        >
+                            <span aria-hidden>📜</span>
+                            <span aria-hidden className="max-md:hidden">
+                                Rules
+                            </span>
+                        </button>
                         {me ? (
                             <>
                                 {me.isAdmin && (
@@ -116,7 +128,7 @@ export default function Chamber({ picks, leaderboard, me, picksLeft, entry, conf
                                 </div>
                             </>
                         ) : (
-                            <a href="/auth/discord/redirect" className="chip">
+                            <a href="/auth/discord/redirect" className="chip whitespace-nowrap">
                                 Enter with Discord
                             </a>
                         )}
@@ -130,6 +142,8 @@ export default function Chamber({ picks, leaderboard, me, picksLeft, entry, conf
                 )}
 
                 {selected && <PickCard pick={selected} onClose={() => setSelected(null)} />}
+
+                {rulesOpen && <Rules entry={entry} onClose={() => setRulesOpen(false)} />}
 
                 <aside
                     ref={panel}
@@ -497,6 +511,116 @@ function Leaderboard({ players }: { players: Player[] }) {
                 </li>
             ))}
         </ol>
+    );
+}
+
+function Rules({ entry, onClose }: { entry: Entry; onClose: () => void }) {
+    useEffect(() => {
+        const close = (event: globalThis.KeyboardEvent) => event.key === 'Escape' && onClose();
+        window.addEventListener('keydown', close);
+        return () => window.removeEventListener('keydown', close);
+    }, [onClose]);
+
+    const newYork = { month: 'short', day: 'numeric', timeZone: 'America/New_York' } as const;
+    const start = new Date(`${entry.startDate}T12:00:00Z`).toLocaleDateString(undefined, newYork);
+    const closes = new Date(new Date(entry.closesAt).getTime() - 1000).toLocaleDateString(undefined, newYork);
+    const reveals = new Date(entry.revealsAt).toLocaleDateString(undefined, newYork);
+    const dollars = `$${entry.creditedDollars.toLocaleString('en-US')}`;
+    const death = `${Math.round(entry.deathDrawdown * 100)}%`;
+
+    return (
+        <div className="rules" onClick={onClose}>
+            <div
+                className="stone-frame flex flex-col"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="rules-title"
+                onClick={(event) => event.stopPropagation()}
+            >
+                <div className="parchment relative min-h-0 overflow-y-auto p-5">
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        className="absolute top-2 right-3 text-2xl"
+                        aria-label="Close"
+                    >
+                        ×
+                    </button>
+                    <h2 id="rules-title" className="text-2xl font-bold">
+                        📜 Laws of the Biotrades Chamber
+                    </h2>
+                    <p className="mt-1">
+                        Pick the healthcare stocks you think can double this year. The closer each one gets to double,
+                        the more glory you earn.
+                    </p>
+
+                    <h3>⚔️ Summoning thy champions</h3>
+                    <ul className="list-disc pl-5">
+                        <li>Pick up to 3 different stocks. Each becomes a champion standing in your camp.</li>
+                        <li>
+                            Only biotech, pharma and medtech companies listed on a US exchange may enter, going by how
+                            the SEC classifies them.
+                        </li>
+                        <li>Picks are open until the end of {closes}, New York time.</li>
+                        <li>Every pick is measured from the {start} closing price, no matter which day you enter.</li>
+                        <li>Your confidence level is just for show. It doesn't change your score.</li>
+                    </ul>
+
+                    <h3>🔒 Sealed until the first close</h3>
+                    <ul className="list-disc pl-5">
+                        <li>Everyone's tickers stay hidden until the market closes on {reveals}.</li>
+                        <li>
+                            Picks made after that can see everyone else's, so they wear the 🐌 Fashionably Late badge
+                            all year.
+                        </li>
+                    </ul>
+
+                    <h3>📈 How a high counts</h3>
+                    <ul className="list-disc pl-5">
+                        <li>
+                            Each pick scores its best gain over the {start} close. Only trading days after the day you
+                            entered count.
+                        </li>
+                        <li>Premarket, regular hours and after hours all count. We assume you sold the exact top.</li>
+                        <li>
+                            A high only counts at a price where at least {dollars} of shares traded at that price or
+                            above, so one stray trade can't crown you.
+                        </li>
+                        <li>The chamber updates every trading day evening, after 8pm New York time.</li>
+                    </ul>
+
+                    <h3>👑 The double</h3>
+                    <ul className="list-disc pl-5">
+                        <li>A pick's score stops at +100%. Realistic doubles beat moonshots.</li>
+                        <li>The Royal Auditor checks every double before it counts.</li>
+                        <li>Once a pick has doubled, it's safe forever: it can't die.</li>
+                        <li>Reverse splits don't count as doubles.</li>
+                    </ul>
+
+                    <h3>💀 Death</h3>
+                    <ul className="list-disc pl-5">
+                        <li>
+                            If a pick closes {death} or more below its highest point since you entered, it dies. The{' '}
+                            {start} close counts as its first high.
+                        </li>
+                        <li>
+                            A dead pick becomes a ghost and loses its gains. It can never be revived, even if the stock
+                            recovers.
+                        </li>
+                    </ul>
+
+                    <h3>🏆 The leaderboard</h3>
+                    <ul className="list-disc pl-5">
+                        <li>Your score is your picks' scores added together, up to +300% with three doubles.</li>
+                        <li>When scores tie, whoever doubled first ranks higher.</li>
+                        <li>
+                            Glory tags mark how high a pick has climbed, and shame tags mark how low it has closed.
+                            They're for bragging and mockery only.
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
     );
 }
 

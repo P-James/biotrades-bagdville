@@ -61,4 +61,10 @@ export interface Entry {
     closesAt: string;
     /** When everyone's picks are revealed: the close of the first trading day. */
     revealsAt: string;
+    /** The trading day whose close every pick is measured from, such as 2026-12-31. */
+    startDate: string;
+    /** A high counts only at a price where at least this many dollars traded at that price or above. */
+    creditedDollars: number;
+    /** How far below its high a close kills a pick, such as 0.6. */
+    deathDrawdown: number;
 }

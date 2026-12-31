@@ -228,6 +228,34 @@ html {
         }
     }
 
+    .rules {
+        position: absolute;
+        inset: 0;
+        z-index: 50;
+        display: grid;
+        place-items: center;
+        background: rgb(10 6 4 / 0.7);
+        padding: 0.5rem;
+
+        & > div {
+            width: min(36rem, 100%);
+            max-height: calc(100dvh - 1rem);
+        }
+
+        h3 {
+            margin-top: 1rem;
+            font-size: 1.15rem;
+            font-weight: 700;
+        }
+
+        p,
+        li {
+            font-family: 'VT323', monospace;
+            font-size: 1.2rem;
+            line-height: 1.25;
+        }
+    }
+
     .toast {
         position: absolute;
         z-index: 40;
