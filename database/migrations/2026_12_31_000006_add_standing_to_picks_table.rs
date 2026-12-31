@@ -16,7 +16,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
         })
         .await?;
 
-    tx.query("UPDATE picks SET entered_on = (created_at AT TIME ZONE 'UTC' AT TIME ZONE 'America/New_York')::date")
+    tx.query("UPDATE picks SET entered_on = CAST(created_at AS DATE)")
         .statement()
         .await?;
 
