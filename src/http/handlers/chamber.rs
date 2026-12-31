@@ -1,8 +1,8 @@
 use std::collections::BTreeMap;
 
 use laravel::auth::Auth;
-use laravel::inertia::{self, Page, props};
 use laravel::config::Section;
+use laravel::inertia::{self, Page, props};
 use laravel::time::civil::Date;
 use serde::Serialize;
 use serde_json::json;
@@ -113,10 +113,13 @@ pub async fn show(auth: Auth<User>, game: Section<Game>) -> laravel::Result<Page
         .collect();
 
     let leaderboard = leaderboard(&views);
-    let picks_left = me.as_ref().map(|me| {
-        PICKS_PER_PLAYER.saturating_sub(picks.iter().filter(|pick| pick.user_id == me.id).count())
-    });
-    let confidence_levels = ConfidenceLevel::query().order_by(ConfidenceLevel::percent).get().await?;
+    let picks_left = me
+        .as_ref()
+        .map(|me| PICKS_PER_PLAYER.saturating_sub(picks.iter().filter(|pick| pick.user_id == me.id).count()));
+    let confidence_levels = ConfidenceLevel::query()
+        .order_by(ConfidenceLevel::percent)
+        .get()
+        .await?;
 
     Ok(inertia::render(
         "Chamber",
@@ -183,7 +186,11 @@ fn leaderboard(picks: &[PickView]) -> Vec<Player> {
     players.sort_by(|a, b| {
         b.score
             .total_cmp(&a.score)
-            .then(a.first_double.unwrap_or(Date::MAX).cmp(&b.first_double.unwrap_or(Date::MAX)))
+            .then(
+                a.first_double
+                    .unwrap_or(Date::MAX)
+                    .cmp(&b.first_double.unwrap_or(Date::MAX)),
+            )
             .then(b.best_gain.total_cmp(&a.best_gain))
     });
     players

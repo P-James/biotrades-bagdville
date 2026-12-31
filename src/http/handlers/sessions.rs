@@ -1,8 +1,8 @@
 use laravel::auth::Auth;
 use laravel::auth::social;
+use laravel::config::Section;
 use laravel::inertia::Inertia;
 use laravel::model::{create, update};
-use laravel::config::Section;
 use laravel::prelude::*;
 
 use crate::config::services::Discord;
@@ -26,7 +26,13 @@ pub async fn store(auth: Auth<User>, discord: Section<Discord>) -> laravel::Resu
 
     let user = match User::first_where(User::discord_id.eq(&profile.id)).await? {
         Some(mut user) => {
-            update!(user { username: &username, name: &name, avatar: profile.avatar.clone(), is_admin: is_admin }).await?;
+            update!(user {
+                username: &username,
+                name: &name,
+                avatar: profile.avatar.clone(),
+                is_admin: is_admin
+            })
+            .await?;
             user
         }
         None => {

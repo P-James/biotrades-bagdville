@@ -8,8 +8,16 @@ use crate::models::{Character, ConfidenceLevel, Pick, Stock, User};
 /// Fills the chamber with made-up players and prices for trying the game locally.
 #[seeder(without_events)]
 pub async fn demo() -> laravel::Result<()> {
-    let levels = ConfidenceLevel::query().order_by(ConfidenceLevel::percent).get().await?;
-    let characters = [Character::Male, Character::Female, Character::Nonbinary, Character::Hooded];
+    let levels = ConfidenceLevel::query()
+        .order_by(ConfidenceLevel::percent)
+        .get()
+        .await?;
+    let characters = [
+        Character::Male,
+        Character::Female,
+        Character::Nonbinary,
+        Character::Hooded,
+    ];
 
     // (player, ticker, start, peak gain, lowest close gain, latest gain)
     let picks: [(&str, &str, f64, f64, f64, f64); 18] = [

@@ -55,7 +55,10 @@ pub async fn company(ticker: &str) -> laravel::Result<Option<Company>> {
     Ok(Some(Company {
         ticker: ticker.to_owned(),
         name: listing.name.clone(),
-        sic: filings["sic"].as_str().and_then(|sic| sic.parse().ok()).unwrap_or_default(),
+        sic: filings["sic"]
+            .as_str()
+            .and_then(|sic| sic.parse().ok())
+            .unwrap_or_default(),
         industry: filings["sicDescription"].as_str().unwrap_or_default().to_owned(),
         exchange: listing.exchange.clone(),
     }))
@@ -87,5 +90,9 @@ async fn sec_get(url: &str) -> laravel::Result<Value> {
     let config = laravel::config();
     let agent = &config.section::<Sec>().user_agent;
 
-    Ok(client::get(url).header("user-agent", agent.as_str()).ensure_successful().await?.json()?)
+    Ok(client::get(url)
+        .header("user-agent", agent.as_str())
+        .ensure_successful()
+        .await?
+        .json()?)
 }

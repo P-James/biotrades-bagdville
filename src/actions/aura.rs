@@ -24,10 +24,18 @@ pub struct Standing {
 /// only once an admin confirms it. A pick that has fallen keeps its tags as history but loses its gain.
 pub fn standing(pick: &Pick, stock: &Stock, tiers: &Tiers) -> Standing {
     let peak = pick.peak_gain.unwrap_or(0.0);
-    let peak = if stock.double_confirmed { peak } else { peak.min(0.999_999) };
+    let peak = if stock.double_confirmed {
+        peak
+    } else {
+        peak.min(0.999_999)
+    };
     let glory = tiers.glory(peak).cloned();
     let shame = tiers.shame(pick.lowest_close_gain).cloned();
-    let score = if pick.died_on.is_some() { peak.min(0.0) } else { peak.min(1.0) };
+    let score = if pick.died_on.is_some() {
+        peak.min(0.0)
+    } else {
+        peak.min(1.0)
+    };
 
     Standing { glory, shame, score }
 }
@@ -63,12 +71,18 @@ pub async fn record_day(date: Date) -> laravel::Result<usize> {
         let start_price = starts.get(&stock.ticker).copied().unwrap_or(stock.start_price);
         let bars = sessions.remove(&stock.ticker).unwrap_or_default();
         let to_beat = start_price * (1.0 + previous_peak_gain(&stock, date).await?.max(tiers.first_glory()));
-        let high = credited_high(&stock.ticker, &bars, to_beat, game.credited_dollars).await?.unwrap_or(close).max(close);
+        let high = credited_high(&stock.ticker, &bars, to_beat, game.credited_dollars)
+            .await?
+            .unwrap_or(close)
+            .max(close);
 
         save_day(&stock, date, start_price, high, close).await?;
         if start_price > stock.start_price * 1.01 && !stock.reverse_split {
             update!(stock { reverse_split: true }).await?;
-            announcements.push(format!("👻 ${} has reverse split. A Reverse Split Wraith now haunts the chamber.", stock.ticker));
+            announcements.push(format!(
+                "👻 ${} has reverse split. A Reverse Split Wraith now haunts the chamber.",
+                stock.ticker
+            ));
         }
 
         recompute(&mut stock).await?;
@@ -108,9 +122,9 @@ pub async fn credited_high(ticker: &str, bars: &[Bar], to_beat: f64, dollars: f6
     let end = format!("{}:59.999999999Z", minute(&last.t));
     let trades = alpaca::trades(ticker, &first.t, &end).await?;
 
-    let counted = trades.iter().filter(|trade| {
-        trade.p > threshold && highs.get(&minute(&trade.t)).is_some_and(|high| trade.p <= high + 1e-9)
-    });
+    let counted = trades
+        .iter()
+        .filter(|trade| trade.p > threshold && highs.get(&minute(&trade.t)).is_some_and(|high| trade.p <= high + 1e-9));
     let credited = price_reaching(counted.map(|trade| (trade.p, trade.p * trade.s)), dollars);
 
     Ok(credited.filter(|price| *price > threshold).or(floor))
@@ -267,7 +281,10 @@ pub async fn announce_new_tiers(stock: &Stock, tiers: &Tiers) -> laravel::Result
             let tier = standing.shame.as_ref().expect("a reached shame tier");
             let low = pick.lowest_close_gain * 100.0;
             lines.push(format!("🌧️ {name}'s ${ticker} sank to **{}** ({low:.0}%)", tier.name));
-            update!(pick { announced_shame: threshold }).await?;
+            update!(pick {
+                announced_shame: threshold
+            })
+            .await?;
         }
         if pick.died_on.is_some() && pick.died_on == stock.priced_on {
             lines.push(format!(
@@ -289,7 +306,12 @@ async fn save_day(stock: &Stock, date: Date, start_price: f64, high: f64, close:
 
     match existing {
         Some(mut day) => {
-            update!(day { start_price: start_price, high: high, close: close }).await?;
+            update!(day {
+                start_price: start_price,
+                high: high,
+                close: close
+            })
+            .await?;
         }
         None => {
             create!(stock.days() { traded_on: date, start_price: start_price, high: high, close: close }).await?;

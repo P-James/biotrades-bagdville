@@ -29,9 +29,19 @@ pub async fn show() -> laravel::Result<Page> {
         .into_iter()
         .map(|stock| {
             let days: &[StockDay] = &stock.days;
-            let peak_day = days.iter().max_by(|a, b| a.high_gain().total_cmp(&b.high_gain())).cloned();
-            let lowest_day = days.iter().min_by(|a, b| a.close_gain().total_cmp(&b.close_gain())).cloned();
-            StockRow { stock: stock.without_relations(), peak_day, lowest_day }
+            let peak_day = days
+                .iter()
+                .max_by(|a, b| a.high_gain().total_cmp(&b.high_gain()))
+                .cloned();
+            let lowest_day = days
+                .iter()
+                .min_by(|a, b| a.close_gain().total_cmp(&b.close_gain()))
+                .cloned();
+            StockRow {
+                stock: stock.without_relations(),
+                peak_day,
+                lowest_day,
+            }
         })
         .collect();
 

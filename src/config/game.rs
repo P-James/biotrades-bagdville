@@ -36,19 +36,27 @@ pub struct Game {
 
 impl Game {
     pub fn start_date(&self) -> Date {
-        self.start_date.parse().expect("GAME_START_DATE must be a date like 2026-12-31")
+        self.start_date
+            .parse()
+            .expect("GAME_START_DATE must be a date like 2026-12-31")
     }
 
     pub fn entry_opens(&self) -> Timestamp {
-        self.entry_opens.parse().expect("GAME_ENTRY_OPENS must be an RFC 3339 timestamp")
+        self.entry_opens
+            .parse()
+            .expect("GAME_ENTRY_OPENS must be an RFC 3339 timestamp")
     }
 
     pub fn entry_closes(&self) -> Timestamp {
-        self.entry_closes.parse().expect("GAME_ENTRY_CLOSES must be an RFC 3339 timestamp")
+        self.entry_closes
+            .parse()
+            .expect("GAME_ENTRY_CLOSES must be an RFC 3339 timestamp")
     }
 
     pub fn reveal_at(&self) -> Timestamp {
-        self.reveal_at.parse().expect("GAME_REVEAL_AT must be an RFC 3339 timestamp")
+        self.reveal_at
+            .parse()
+            .expect("GAME_REVEAL_AT must be an RFC 3339 timestamp")
     }
 
     pub fn is_entry_open(&self) -> bool {

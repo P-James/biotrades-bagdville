@@ -12,7 +12,11 @@ use crate::config::services::Alpaca;
 /// Daily bars leave extended-hours trades out of their high, so the day's high comes from these.
 pub async fn session_bars(symbols: &[String], date: Date) -> laravel::Result<HashMap<String, Vec<Bar>>> {
     let start = date.at(4, 0, 0, 0).in_tz("America/New_York")?.timestamp().to_string();
-    let end = date.at(19, 59, 59, 0).in_tz("America/New_York")?.timestamp().to_string();
+    let end = date
+        .at(19, 59, 59, 0)
+        .in_tz("America/New_York")?
+        .timestamp()
+        .to_string();
 
     bars(symbols, "1Min", &start, &end, "raw").await
 }
@@ -79,7 +83,12 @@ pub struct Bar {
 impl Bar {
     /// The dollars that changed hands during the bar.
     pub fn dollars(&self) -> f64 {
-        self.v * if self.vw > 0.0 { self.vw } else { (self.h + self.l.max(0.0)) / 2.0 }
+        self.v
+            * if self.vw > 0.0 {
+                self.vw
+            } else {
+                (self.h + self.l.max(0.0)) / 2.0
+            }
     }
 }
 
@@ -138,7 +147,8 @@ async fn bars(
                 Err(Error::Status(response)) if response.status() == 400 => {
                     let body = response.text();
                     let unknown = body.split("invalid symbol: ").nth(1).map(|rest| {
-                        rest.trim_end_matches(|c: char| !c.is_ascii_alphanumeric() && c != '.').to_owned()
+                        rest.trim_end_matches(|c: char| !c.is_ascii_alphanumeric() && c != '.')
+                            .to_owned()
                     });
                     match unknown {
                         Some(symbol) if chunk.contains(&symbol.as_str()) => {

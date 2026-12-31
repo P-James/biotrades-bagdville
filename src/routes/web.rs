@@ -8,7 +8,9 @@ use crate::http::handlers::{
 use crate::http::middleware::admins_only;
 
 pub fn routes(route: &mut Router) {
-    route.get("/", chamber::show).middleware(Throttle::per_minute(120).bucket("chamber"));
+    route
+        .get("/", chamber::show)
+        .middleware(Throttle::per_minute(120).bucket("chamber"));
 
     route
         .middleware(RedirectIfAuthenticated)
@@ -21,7 +23,9 @@ pub fn routes(route: &mut Router) {
 
     route.middleware(Authenticate).group(|route| {
         // Every new ticker costs SEC and Alpaca lookups, so the whole chamber shares one cap.
-        route.post("/picks", picks::store).middleware(Throttle::per_minute(120).bucket("pick-lookups").global());
+        route
+            .post("/picks", picks::store)
+            .middleware(Throttle::per_minute(120).bucket("pick-lookups").global());
         route.post("/logout", sessions::destroy);
     });
 

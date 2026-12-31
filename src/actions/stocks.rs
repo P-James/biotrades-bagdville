@@ -40,7 +40,12 @@ pub async fn find_or_add(ticker: &str) -> laravel::Result<Result<Stock, Rejectio
     let Some(company) = sec::company(ticker).await? else {
         return Ok(Err(Rejection::Unknown));
     };
-    if !company.is_healthcare() && !game.extra_tickers.iter().any(|extra| extra.eq_ignore_ascii_case(ticker)) {
+    if !company.is_healthcare()
+        && !game
+            .extra_tickers
+            .iter()
+            .any(|extra| extra.eq_ignore_ascii_case(ticker))
+    {
         return Ok(Err(Rejection::NotHealthcare(company.industry)));
     }
     if !company.is_listed() {

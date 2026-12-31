@@ -1,5 +1,5 @@
-use laravel::model::create;
 use laravel::config::Section;
+use laravel::model::create;
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
 use laravel::validation::invalid;
@@ -32,7 +32,9 @@ pub async fn store(
 
     let attempts = format!("picks:{}", user.id);
     if rate_limit::attempt(&attempts, Limit::per_minute(10)).await?.is_err()
-        || rate_limit::attempt(&format!("{attempts}:day"), Limit::per_day(50)).await?.is_err()
+        || rate_limit::attempt(&format!("{attempts}:day"), Limit::per_day(50))
+            .await?
+            .is_err()
     {
         invalid!(ticker => "The scribes need a breather. Try again in a minute.");
     }
