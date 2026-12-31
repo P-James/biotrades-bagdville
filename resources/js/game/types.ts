@@ -61,6 +61,8 @@ export interface Entry {
     closesAt: string;
     /** When everyone's picks are revealed: the close of the first trading day. */
     revealsAt: string;
+    /** Until the start date's close, players may change confidence or dismiss a pick. */
+    changesCloseAt: string;
     /** The trading day whose close every pick is measured from, such as 2026-12-31. */
     startDate: string;
     /** A high counts only at a price where at least this many dollars traded at that price or above. */

@@ -26,6 +26,8 @@ pub fn routes(route: &mut Router) {
         route
             .post("/picks", picks::store)
             .middleware(Throttle::per_minute(120).bucket("pick-lookups").global());
+        route.put("/picks/{pick}", picks::update);
+        route.delete("/picks/{pick}", picks::destroy);
         route.post("/logout", sessions::destroy);
     });
 

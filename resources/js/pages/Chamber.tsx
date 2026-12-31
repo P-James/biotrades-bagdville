@@ -329,6 +329,8 @@ function Summon({
     levels: ConfidenceLevel[];
     onFocus: (pick: ChamberPick) => void;
 }) {
+    const { errors } = usePage().props as { errors: Record<string, string> };
+
     if (!me) {
         return (
             <div className="space-y-3 text-center">
@@ -350,6 +352,8 @@ function Summon({
     const newYork = { month: 'short', day: 'numeric', timeZone: 'America/New_York' } as const;
     const closes = new Date(new Date(entry.closesAt).getTime() - 1000).toLocaleDateString(undefined, newYork);
     const opens = new Date(entry.opensAt).toLocaleDateString(undefined, newYork);
+    const start = new Date(`${entry.startDate}T12:00:00Z`).toLocaleDateString(undefined, newYork);
+    const changeable = new Date() < new Date(entry.changesCloseAt);
 
     return (
         <div className="space-y-4">
@@ -372,6 +376,12 @@ function Summon({
             {mine.length > 0 && (
                 <div>
                     <h3 className="mb-1 text-lg font-bold">Thy champions</h3>
+                    {changeable && (
+                        <p className="mb-2 text-sm">
+                            Until the market closes on {start} (4pm New York) you may change a champion's confidence or
+                            dismiss it to pick again.
+                        </p>
+                    )}
                     <ul className="space-y-1">
                         {mine.map((pick) => (
                             <li key={pick.id}>
@@ -382,11 +392,50 @@ function Summon({
                                     <span className="text-sm opacity-80">{pick.confidence.title}</span>
                                     <Change value={pick.gain} />
                                 </button>
+                                {changeable && <PickChanger pick={pick} levels={levels} />}
                             </li>
                         ))}
                     </ul>
+                    {errors.pick && <p className="mt-1 text-sm text-[#9b1c1c]">{errors.pick}</p>}
                 </div>
             )}
+        </div>
+    );
+}
+
+/** Before picks lock: a confidence picker and a button to dismiss the champion. */
+function PickChanger({ pick, levels }: { pick: ChamberPick; levels: ConfidenceLevel[] }) {
+    return (
+        <div className="flex items-center gap-2 px-1 pb-1">
+            <select
+                aria-label={`Confidence in $${pick.ticker}`}
+                value={pick.confidence.id}
+                onChange={(event) =>
+                    router.put(
+                        `/picks/${pick.id}`,
+                        { confidence_level_id: Number(event.target.value) },
+                        { preserveScroll: true },
+                    )
+                }
+                className="field min-w-0 flex-1 py-1 text-sm"
+            >
+                {levels.map((level) => (
+                    <option key={level.id} value={level.id}>
+                        {level.percent}% · {level.title}
+                    </option>
+                ))}
+            </select>
+            <button
+                type="button"
+                className="shrink-0 text-sm underline"
+                onClick={() => {
+                    if (window.confirm(`Dismiss your $${pick.ticker} champion? You can pick another stock.`)) {
+                        router.delete(`/picks/${pick.id}`, { preserveScroll: true });
+                    }
+                }}
+            >
+                Dismiss
+            </button>
         </div>
     );
 }
@@ -563,6 +612,10 @@ function Rules({ entry, onClose }: { entry: Entry; onClose: () => void }) {
                         </li>
                         <li>Picks are open until the end of {closes}, New York time.</li>
                         <li>Every pick is measured from the {start} closing price, no matter which day you enter.</li>
+                        <li>
+                            Until the market closes on {start}, you may change a pick's confidence or dismiss it and
+                            pick again. After that, picks are sealed in stone.
+                        </li>
                         <li>Your confidence level is just for show. It doesn't change your score.</li>
                     </ul>
 

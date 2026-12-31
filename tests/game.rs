@@ -110,6 +110,74 @@ async fn a_pick_before_the_dec_31_close_gets_that_close_overnight(app: Applicati
 }
 
 #[laravel::test]
+async fn picks_can_change_until_the_dec_31_close(app: Application) -> laravel::Result<()> {
+    app.travel_to("2026-12-31T20:30:00Z".parse::<Timestamp>()?);
+    let _http = market(
+        Market::new()
+            .close("VKTX", date(2026, 12, 30), 18.0)
+            .close("MRNA", date(2026, 12, 30), 30.0),
+    );
+    let (player, rival) = (player().await?, player().await?);
+    for (user, ticker) in [(&player, "VKTX"), (&player, "MRNA"), (&rival, "MRNA")] {
+        app.post("/picks")
+            .acting_as(user)
+            .json(new_pick(ticker).await?)
+            .await
+            .assert_redirect_to("/");
+    }
+    let lottery = ConfidenceLevel::first_where(ConfidenceLevel::percent.eq(10))
+        .await?
+        .expect("a seeded level");
+    let pick_of = async |user: &User, ticker: &str| -> laravel::Result<Pick> {
+        let stock = Stock::first_where(Stock::ticker.eq(ticker)).await?.expect("a stock");
+        Ok(Pick::query()
+            .filter(Pick::user_id.eq(user.id))
+            .filter(Pick::stock_id.eq(stock.id))
+            .first()
+            .await?
+            .expect("a pick"))
+    };
+    let (vktx, mrna, rivals) = (
+        pick_of(&player, "VKTX").await?,
+        pick_of(&player, "MRNA").await?,
+        pick_of(&rival, "MRNA").await?,
+    );
+
+    app.put(format!("/picks/{}", vktx.id))
+        .acting_as(&player)
+        .json(json!({ "confidence_level_id": lottery.id }))
+        .await
+        .assert_redirect_to("/");
+    app.assert_database_has("picks", json!({ "id": vktx.id, "confidence_level_id": lottery.id }))
+        .await;
+    app.delete(format!("/picks/{}", rivals.id))
+        .acting_as(&player)
+        .await
+        .assert_not_found();
+    app.delete(format!("/picks/{}", vktx.id))
+        .acting_as(&player)
+        .await
+        .assert_redirect_to("/");
+
+    app.assert_database_has("stocks", json!({ "ticker": "MRNA" })).await;
+    app.assert_database_missing("stocks", json!({ "ticker": "VKTX" })).await;
+
+    app.travel_to("2026-12-31T21:00:00Z".parse::<Timestamp>()?);
+    app.put(format!("/picks/{}", mrna.id))
+        .acting_as(&player)
+        .json(json!({ "confidence_level_id": lottery.id }))
+        .await
+        .assert_invalid_messages(&[("pick", "sealed in stone")]);
+    app.delete(format!("/picks/{}", mrna.id))
+        .acting_as(&player)
+        .await
+        .assert_invalid_messages(&[("pick", "sealed in stone")]);
+    app.assert_database_count("picks", 2).await;
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn only_healthcare_stocks_may_be_picked(app: Application) -> laravel::Result<()> {
     app.travel_to(ENTRY_WEEK.parse::<Timestamp>()?);
     let _http = market(Market::new().close("AAPL", date(2026, 12, 31), 250.0));

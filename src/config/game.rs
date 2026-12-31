@@ -41,6 +41,11 @@ impl Game {
             .expect("GAME_START_DATE must be a date like 2026-12-31")
     }
 
+    /// The start date's market close. Until then, players may dismiss picks and change their confidence.
+    pub fn picks_lock_at(&self) -> laravel::Result<Timestamp> {
+        Ok(self.start_date().at(16, 0, 0, 0).in_tz("America/New_York")?.timestamp())
+    }
+
     /// When the start date's closing price is final, after after-hours trading and Alpaca's 15-minute delay.
     pub fn start_price_settles_at(&self) -> laravel::Result<Timestamp> {
         Ok(self

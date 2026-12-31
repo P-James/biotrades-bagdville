@@ -133,6 +133,7 @@ pub async fn show(auth: Auth<User>, game: Section<Game>) -> laravel::Result<Page
                 "opensAt": game.entry_opens(),
                 "closesAt": game.entry_closes(),
                 "revealsAt": reveal_at,
+                "changesCloseAt": game.picks_lock_at()?,
                 "startDate": game.start_date(),
                 "creditedDollars": game.credited_dollars,
                 "deathDrawdown": game.death_drawdown,
