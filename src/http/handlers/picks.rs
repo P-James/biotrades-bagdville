@@ -109,7 +109,7 @@ fn ensure_changeable(user: &User, pick: &Pick, game: &Game) -> laravel::Result<(
         laravel::abort!(404);
     }
     if laravel::now().timestamp() >= game.picks_lock_at()? {
-        invalid!(pick => "Picks were sealed in stone at the Dec 31 close.");
+        invalid!(pick => "Picks were sealed in stone when trading opened on Jan 4.");
     }
 
     Ok(())

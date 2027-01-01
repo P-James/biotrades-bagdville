@@ -110,7 +110,7 @@ async fn a_pick_before_the_dec_31_close_gets_that_close_overnight(app: Applicati
 }
 
 #[laravel::test]
-async fn picks_can_change_until_the_dec_31_close(app: Application) -> laravel::Result<()> {
+async fn picks_can_change_until_the_jan_4_open(app: Application) -> laravel::Result<()> {
     app.travel_to("2026-12-31T20:30:00Z".parse::<Timestamp>()?);
     let _http = market(
         Market::new()
@@ -162,7 +162,14 @@ async fn picks_can_change_until_the_dec_31_close(app: Application) -> laravel::R
     app.assert_database_has("stocks", json!({ "ticker": "MRNA" })).await;
     app.assert_database_missing("stocks", json!({ "ticker": "VKTX" })).await;
 
-    app.travel_to("2026-12-31T21:00:00Z".parse::<Timestamp>()?);
+    app.travel_to("2027-01-04T14:29:00Z".parse::<Timestamp>()?);
+    app.put(format!("/picks/{}", mrna.id))
+        .acting_as(&player)
+        .json(json!({ "confidence_level_id": lottery.id }))
+        .await
+        .assert_redirect_to("/");
+
+    app.travel_to("2027-01-04T14:30:00Z".parse::<Timestamp>()?);
     app.put(format!("/picks/{}", mrna.id))
         .acting_as(&player)
         .json(json!({ "confidence_level_id": lottery.id }))

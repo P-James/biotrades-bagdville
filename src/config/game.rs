@@ -16,6 +16,11 @@ pub struct Game {
     #[env("GAME_REVEAL_AT", default = "2027-01-04T21:00:00Z")]
     pub reveal_at: String,
 
+    /// The Jan 4 open, 9:30 in New York. No trading happens before it, so changing a pick until then gives
+    /// nobody an edge.
+    #[env("GAME_PICKS_LOCK_AT", default = "2027-01-04T14:30:00Z")]
+    pub picks_lock_at: String,
+
     /// Picks close at the end of Jan 9 in New York.
     #[env("GAME_ENTRY_CLOSES", default = "2027-01-10T05:00:00Z")]
     pub entry_closes: String,
@@ -41,9 +46,12 @@ impl Game {
             .expect("GAME_START_DATE must be a date like 2026-12-31")
     }
 
-    /// The start date's market close. Until then, players may dismiss picks and change their confidence.
+    /// Until trading opens on Jan 4, players may dismiss picks and change their confidence.
     pub fn picks_lock_at(&self) -> laravel::Result<Timestamp> {
-        Ok(self.start_date().at(16, 0, 0, 0).in_tz("America/New_York")?.timestamp())
+        Ok(self
+            .picks_lock_at
+            .parse()
+            .expect("GAME_PICKS_LOCK_AT must be an RFC 3339 timestamp"))
     }
 
     /// When the start date's closing price is final, after after-hours trading and Alpaca's 15-minute delay.

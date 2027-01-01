@@ -28,6 +28,7 @@ pub fn configure() -> ApplicationBuilder {
             ("GAME_ENTRY_OPENS", "2026-12-31T05:00:00Z"),
             ("GAME_ENTRY_CLOSES", "2027-01-10T05:00:00Z"),
             ("GAME_REVEAL_AT", "2027-01-04T21:00:00Z"),
+            ("GAME_PICKS_LOCK_AT", "2027-01-04T14:30:00Z"),
             ("GAME_EXTRA_TICKERS", ""),
             ("DISCORD_CLIENT_ID", "client"),
             ("DISCORD_CLIENT_SECRET", "secret"),

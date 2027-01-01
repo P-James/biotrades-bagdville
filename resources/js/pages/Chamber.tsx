@@ -352,8 +352,12 @@ function Summon({
     const newYork = { month: 'short', day: 'numeric', timeZone: 'America/New_York' } as const;
     const closes = new Date(new Date(entry.closesAt).getTime() - 1000).toLocaleDateString(undefined, newYork);
     const opens = new Date(entry.opensAt).toLocaleDateString(undefined, newYork);
-    const start = new Date(`${entry.startDate}T12:00:00Z`).toLocaleDateString(undefined, newYork);
     const changeable = new Date() < new Date(entry.changesCloseAt);
+    const lockedAt = new Date(entry.changesCloseAt).toLocaleString(undefined, {
+        ...newYork,
+        hour: 'numeric',
+        minute: '2-digit',
+    });
 
     return (
         <div className="space-y-4">
@@ -378,7 +382,7 @@ function Summon({
                     <h3 className="mb-1 text-lg font-bold">Thy champions</h3>
                     {changeable && (
                         <p className="mb-2 text-sm">
-                            Until the market closes on {start} (4pm New York) you may change a champion's confidence or
+                            Until trading opens at {lockedAt} (New York) you may change a champion's confidence or
                             dismiss it to pick again.
                         </p>
                     )}
@@ -613,8 +617,8 @@ function Rules({ entry, onClose }: { entry: Entry; onClose: () => void }) {
                         <li>Picks are open until the end of {closes}, New York time.</li>
                         <li>Every pick is measured from the {start} closing price, no matter which day you enter.</li>
                         <li>
-                            Until the market closes on {start}, you may change a pick's confidence or dismiss it and
-                            pick again. After that, picks are sealed in stone.
+                            Until trading opens on {reveals}, you may change a pick's confidence or dismiss it and pick
+                            again. After that, picks are sealed in stone.
                         </li>
                         <li>Your confidence level is just for show. It doesn't change your score.</li>
                     </ul>
@@ -727,7 +731,7 @@ function PickDetails({ pick }: { pick: ChamberPick }) {
             <dl className="mt-2 grid grid-cols-2 gap-x-3 font-['VT323'] text-lg leading-tight">
                 <dt>Entered</dt>
                 <dd className="text-right">{pick.entered_on}</dd>
-                <dt>Jan 1 price</dt>
+                <dt>Dec 31 close</dt>
                 <dd className="text-right">${pick.start_price.toFixed(2)}</dd>
                 <dt>Latest close</dt>
                 <dd className="text-right">${pick.price.toFixed(2)}</dd>
